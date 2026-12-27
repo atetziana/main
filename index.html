@@ -6,96 +6,143 @@
 <title>Violet Cargo | Выкуп из Китая</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#1a0f33;--card:#2a1a52;--accent:#8b5cf6;--light:#c4b5fd;--text:#f5f1ff}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
-main{max-width:480px;margin:auto}
-h1{font-size:30px;line-height:1.1}
-.sub{color:var(--light);margin:6px 0 20px}
-label{display:block;margin-top:14px;color:var(--light);font-size:14px}
-input,select,textarea{width:100%;margin-top:4px;padding:12px;border:1px solid #4c3391;border-radius:10px;background:var(--card);color:var(--text);font:inherit}
-:focus-visible{outline:2px solid var(--light);outline-offset:2px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-/* итог оформлен как транспортная накладная */
-.slip{margin:22px 0;padding:16px;background:var(--light);color:#1a0f33;border-radius:4px;border-top:6px dashed var(--bg)}
-.slip div{display:flex;justify-content:space-between;gap:8px}
-.slip .total{margin-top:10px;padding-top:10px;border-top:2px solid #1a0f33;font-size:22px;font-weight:700}
-button{width:100%;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 17px system-ui;cursor:pointer}
-#msg{margin-top:10px;text-align:center;color:var(--light)}
+body{background:radial-gradient(circle at 85% 0,#3b1d73,#110a22 55%) fixed #110a22;color:#f5f1ff;font:15px/1.45 system-ui,sans-serif;padding:20px 14px 110px}
+main,nav{max-width:480px;margin:auto}
+h1{font-size:30px;margin-bottom:14px}
+h3{font-size:16px;margin-bottom:6px}
+.card{background:#1e1238;border:1px solid #4c2f8c;border-radius:18px;padding:14px;margin-bottom:12px}
+.card b.big{display:block;font-size:26px;color:#c4b5fd}
+.muted{color:#a99bcf}
+input,select,textarea{width:100%;margin-top:8px;padding:12px;border:1px solid #4c2f8c;border-radius:12px;background:#140c28;color:#fff;font:inherit}
+button{width:100%;margin-top:10px;padding:14px;border:0;border-radius:14px;background:linear-gradient(#a78bfa,#6d28d9);color:#fff;font:600 15px system-ui}
+button.alt{background:#140c28;border:1px solid #4c2f8c}
+nav{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;background:#1e1238;border:1px solid #4c2f8c;border-radius:22px;padding:4px}
+nav button{margin:0;padding:8px 0;background:none;font-size:10.5px;font-weight:500;color:#a99bcf}
+nav button.on{background:#5b2bb5;color:#fff}
+section{display:none}section.on{display:block}
 </style>
 </head>
 <body>
 <main>
-<h1>Violet Cargo</h1>
-<p class="sub">Выкуп товаров из Китая и доставка до вас</p>
+<section id="home"><h1>Violet Cargo</h1>
+<div class="card"><h3>Выкуп из Китая</h3><p class="muted">Найдите товар, пришлите ссылку, а остальное сделаем мы.</p><button data-go="buy">Оформить выкуп</button></div></section>
 
-<label>Ссылка на товар<input id="link" type="url" maxlength="1000" placeholder="Taobao, 1688, Poizon…"></label>
-<div class="row">
-<label>Цена за штуку, ¥<input id="price" type="number" min="0" inputmode="decimal"></label>
-<label>Количество<input id="qty" type="number" min="1" value="1" inputmode="numeric"></label>
-</div>
-<div class="row">
-<label>Вес всего, кг<input id="weight" type="number" min="0" step="0.1" value="1" inputmode="decimal"></label>
-<label>Доставка<select id="ship"></select></label>
-</div>
-<label>Размер, цвет, комментарий<textarea id="note" rows="2" maxlength="500"></textarea></label>
+<section id="catalog"><h1>Каталог</h1><div id="goods"></div></section>
 
-<div class="slip" aria-live="polite">
-<div><span>Товар</span><span id="goods"></span></div>
-<div><span>Комиссия за выкуп</span><span id="fee"></span></div>
-<div><span>Доставка</span><span id="deliv"></span></div>
-<div class="total"><span>Итого</span><span id="total"></span></div>
-</div>
+<section id="buy"><h1>Выкуп</h1>
+<div class="card muted">Ссылка и размер, до 10 товаров за раз. Цену напишет менеджер. Фото (до 5 на товар) пришлите в чат бота после заявки.</div>
+<div id="items"></div>
+<button class="alt" id="add">+ Добавить товар</button>
+<div class="card" style="margin-top:12px"><h3>Контакты</h3><input id="fio" placeholder="ФИО" maxlength="80"><input id="phone" type="tel" placeholder="Телефон" maxlength="20"></div>
+<button id="send">Отправить заявку</button><p id="msg" class="muted" role="status"></p></section>
 
-<button id="send">Отправить заявку</button>
-<p id="msg">Расчёт предварительный, менеджер подтвердит сумму.</p>
+<section id="orders"><h1>Мои заказы</h1>
+<div class="card"><h3>Отследить по трек-номеру</h3>
+<select id="post"><option value="https://evropochta.by">Европочта</option><option value="https://belpost.by">Белпочта</option><option value="https://cdek.by">СДЭК</option></select>
+<input id="track" placeholder="Номер"><button id="find">Скопировать номер и открыть сайт</button></div>
+<h3>Отправленные заявки</h3><div id="history"></div></section>
+
+<section id="info"><h1>Информация</h1>
+<div class="card"><span class="muted">Наценка к курсу</span><b class="big">0,62</b>Цена товара считается с этой наценкой. Итог по заявке пишет менеджер.</div>
+<div class="card"><span class="muted">Китай → Россия</span><b class="big">3,7 $</b>Доставка из Китая в РФ.</div>
+<div class="card"><span class="muted">Россия → Беларусь</span><b class="big">2,2 BYN</b>Доставка из РФ в РБ.</div>
+<div class="card"><h3 id="term"></h3><button data-link="CHANNEL">Открыть канал</button></div>
+<div class="card"><h3>Вопрос по товару</h3><button data-link="SUPPORT">Написать менеджеру</button></div>
+<div class="card"><h3>Оплата</h3><button class="alt" data-link="PAY">Написать по оплате</button></div></section>
+
+<section id="reviews"><h1>Отзывы</h1><div class="card"><h3>Отзывы покупателей</h3><button data-link="REVIEWS">Читать отзывы</button></div></section>
+
+<section id="profile"><h1>Профиль</h1>
+<div class="card"><h3 id="who"></h3><p class="muted" id="tel"></p></div>
+<div class="card">Ваш код<b class="big" id="code"></b>Заявок: <span id="count"></span></div>
+<button class="alt" data-go="orders">Мои заказы</button><button class="alt" data-go="info">Информация</button><button class="alt" data-go="reviews">Отзывы</button><button class="alt" data-link="SUPPORT">Поддержка</button><button class="alt" data-go="buy">Изменить мои данные</button></section>
 </main>
+<nav></nav>
 <script>
-// ===== НАСТРОЙКИ: замените на свои тарифы =====
-const RATE = 13;          // рублей за 1 юань
-const FEE = 0.10;         // комиссия 10%
-const SHIPPING = { "Авто": 600, "Авиа": 1500 }; // рублей за кг
-// ==============================================
+// ===== КОНСТАНТЫ: впишите свои =====
+const LINKS = {
+  CHANNEL: "https://t.me/ваш_канал",
+  REVIEWS: "https://t.me/ваши_отзывы",
+  SUPPORT: "https://t.me/ваш_менеджер",
+  PAY: "https://t.me/менеджер_оплаты"
+};
+const TERM = "Срок 17–22 дня";
+const CATALOG = []; // пример: {name:"Худи", price:"90 BYN", link:"https://..."}
+// ===================================
 const tg = window.Telegram?.WebApp;
-tg?.ready(); tg?.expand();
-tg?.setHeaderColor?.("#1a0f33"); tg?.setBackgroundColor?.("#1a0f33");
-
+tg?.ready(); tg?.expand(); tg?.setHeaderColor?.("#110a22");
 const $ = id => document.getElementById(id);
-for (const [name, p] of Object.entries(SHIPPING))
-  $("ship").add(new Option(`${name}, ${p} ₽/кг`, name));
-const rub = n => Math.round(n).toLocaleString("ru-RU") + " ₽";
-const num = id => Math.max(0, Number($(id).value) || 0);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+const el = (tag, text, cls) => Object.assign(document.createElement(tag), {textContent: text || "", className: cls || ""});
+const code = "VC" + String((tg?.initDataUnsafe?.user?.id || 0) % 10000).padStart(4, "0");
+const history_ = load("orders", []);
 
-function calc() {
-  const goods = num("price") * num("qty") * RATE;
-  const fee = goods * FEE;
-  const deliv = num("weight") * SHIPPING[$("ship").value];
-  const total = goods + fee + deliv;
-  $("goods").textContent = rub(goods);
-  $("fee").textContent = rub(fee);
-  $("deliv").textContent = rub(deliv);
-  $("total").textContent = rub(total);
-  return Math.round(total);
+const tabs = {home:"Главная",catalog:"Каталог",buy:"Выкуп",orders:"Заказы",info:"Инфо",reviews:"Отзывы",profile:"Профиль"};
+for (const [id, name] of Object.entries(tabs)) {
+  const b = el("button", name); b.dataset.go = id; document.querySelector("nav").append(b);
 }
-document.addEventListener("input", calc);
-calc();
+function go(id) {
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === id));
+  document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.go === id));
+  $("who").textContent = $("fio").value || "Заполните данные";
+  $("tel").textContent = $("phone").value;
+  scrollTo(0, 0);
+}
+const open_ = url => url.includes("t.me/") && tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url);
+document.addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (b?.dataset.go) go(b.dataset.go);
+  if (b?.dataset.link) open_(LINKS[b.dataset.link]);
+});
+
+function addItem() {
+  if ($("items").children.length >= 10) return;
+  const card = el("div", "", "card item");
+  card.append(el("h3", "Товар " + ($("items").children.length + 1)));
+  for (const hint of ["Название", "Ссылка", "Размер", "Количество", "Комментарий"]) {
+    const i = el("input"); i.placeholder = hint; i.maxLength = hint === "Ссылка" ? 500 : 100;
+    if (hint === "Количество") { i.type = "number"; i.min = 1; }
+    card.append(i);
+  }
+  $("items").append(card);
+}
+$("add").onclick = addItem; addItem();
 
 $("send").onclick = () => {
-  const link = $("link").value.trim();
-  if (!/^https?:\/\//.test(link) || !num("price") || !Number.isInteger(num("qty")) || !num("qty")) {
-    $("msg").textContent = "Укажите ссылку (с https://), цену и целое количество.";
-    return;
-  }
-  if (!tg?.initData && !tg?.sendData) {
-    $("msg").textContent = "Откройте приложение через бота в Telegram.";
-    return;
-  }
-  tg.sendData(JSON.stringify({
-    link, price: num("price"), qty: num("qty"), weight: num("weight"),
-    ship: $("ship").value, note: $("note").value.trim(), total: calc()
-  }));
-  $("msg").textContent = "Заявка отправляется. Если окно не закрылось, откройте приложение кнопкой под чатом.";
+  const items = [...document.querySelectorAll(".item")].map(c => [...c.querySelectorAll("input")].map(i => i.value.trim()));
+  const fio = $("fio").value.trim(), phone = $("phone").value.trim();
+  const fail = t => $("msg").textContent = t;
+  if (!fio || !phone) return fail("Укажите ФИО и телефон.");
+  if (items.some(i => !/^https?:\/\//.test(i[1]) || !/^[1-9]\d*$/.test(i[3]))) return fail("У каждого товара нужны ссылка (с https://) и количество.");
+  const data = JSON.stringify({code, fio, phone, items});
+  if (new TextEncoder().encode(data).length > 4096) return fail("Заявка слишком длинная: сократите ссылки или отправьте частями.");
+  if (!tg?.sendData) return fail("Откройте приложение через бота.");
+  save("me", [fio, phone]);
+  history_.unshift({date: new Date().toLocaleDateString("ru-RU"), names: items.map(i => i[0] || "Товар").join(", ")});
+  save("orders", history_.slice(0, 30));
+  tg.sendData(data);
 };
+
+$("find").onclick = () => {
+  navigator.clipboard?.writeText($("track").value.trim()).catch(() => {});
+  open_($("post").value);
+};
+
+[$("fio").value, $("phone").value] = load("me", ["", ""]);
+$("code").textContent = code;
+$("term").textContent = TERM;
+$("count").textContent = history_.length;
+for (const o of history_) $("history").append(el("div", o.date + ": " + o.names, "card"));
+if (!history_.length) $("history").append(el("div", "Заявок пока нет", "card"));
+for (const p of CATALOG) {
+  const c = el("div", "", "card"), b = el("button", "Открыть");
+  b.onclick = () => open_(p.link);
+  c.append(el("h3", p.name), el("p", p.price), b); $("goods").append(c);
+}
+if (!CATALOG.length) $("goods").append(el("div", "Товары скоро появятся. Пока можно заказать по ссылке в разделе «Выкуп».", "card"));
+go("home");
 </script>
 </body>
 </html>

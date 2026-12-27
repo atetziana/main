@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Violet Cargo | Выкуп из Китая</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#1a0f33;--card:#2a1a52;--accent:#8b5cf6;--light:#c4b5fd;--text:#f5f1ff}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+main{max-width:480px;margin:auto}
+h1{font-size:30px;line-height:1.1}
+.sub{color:var(--light);margin:6px 0 20px}
+label{display:block;margin-top:14px;color:var(--light);font-size:14px}
+input,select,textarea{width:100%;margin-top:4px;padding:12px;border:1px solid #4c3391;border-radius:10px;background:var(--card);color:var(--text);font:inherit}
+:focus-visible{outline:2px solid var(--light);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* итог оформлен как транспортная накладная */
+.slip{margin:22px 0;padding:16px;background:var(--light);color:#1a0f33;border-radius:4px;border-top:6px dashed var(--bg)}
+.slip div{display:flex;justify-content:space-between;gap:8px}
+.slip .total{margin-top:10px;padding-top:10px;border-top:2px solid #1a0f33;font-size:22px;font-weight:700}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:600 17px system-ui;cursor:pointer}
+#msg{margin-top:10px;text-align:center;color:var(--light)}
+</style>
+</head>
+<body>
+<main>
+<h1>Violet Cargo</h1>
+<p class="sub">Выкуп товаров из Китая и доставка до вас</p>
+
+<label>Ссылка на товар<input id="link" type="url" maxlength="1000" placeholder="Taobao, 1688, Poizon…"></label>
+<div class="row">
+<label>Цена за штуку, ¥<input id="price" type="number" min="0" inputmode="decimal"></label>
+<label>Количество<input id="qty" type="number" min="1" value="1" inputmode="numeric"></label>
+</div>
+<div class="row">
+<label>Вес всего, кг<input id="weight" type="number" min="0" step="0.1" value="1" inputmode="decimal"></label>
+<label>Доставка<select id="ship"></select></label>
+</div>
+<label>Размер, цвет, комментарий<textarea id="note" rows="2" maxlength="500"></textarea></label>
+
+<div class="slip" aria-live="polite">
+<div><span>Товар</span><span id="goods"></span></div>
+<div><span>Комиссия за выкуп</span><span id="fee"></span></div>
+<div><span>Доставка</span><span id="deliv"></span></div>
+<div class="total"><span>Итого</span><span id="total"></span></div>
+</div>
+
+<button id="send">Отправить заявку</button>
+<p id="msg">Расчёт предварительный, менеджер подтвердит сумму.</p>
+</main>
+<script>
+// ===== НАСТРОЙКИ: замените на свои тарифы =====
+const RATE = 13;          // рублей за 1 юань
+const FEE = 0.10;         // комиссия 10%
+const SHIPPING = { "Авто": 600, "Авиа": 1500 }; // рублей за кг
+// ==============================================
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+tg?.setHeaderColor?.("#1a0f33"); tg?.setBackgroundColor?.("#1a0f33");
+
+const $ = id => document.getElementById(id);
+for (const [name, p] of Object.entries(SHIPPING))
+  $("ship").add(new Option(`${name}, ${p} ₽/кг`, name));
+const rub = n => Math.round(n).toLocaleString("ru-RU") + " ₽";
+const num = id => Math.max(0, Number($(id).value) || 0);
+
+function calc() {
+  const goods = num("price") * num("qty") * RATE;
+  const fee = goods * FEE;
+  const deliv = num("weight") * SHIPPING[$("ship").value];
+  const total = goods + fee + deliv;
+  $("goods").textContent = rub(goods);
+  $("fee").textContent = rub(fee);
+  $("deliv").textContent = rub(deliv);
+  $("total").textContent = rub(total);
+  return Math.round(total);
+}
+document.addEventListener("input", calc);
+calc();
+
+$("send").onclick = () => {
+  const link = $("link").value.trim();
+  if (!/^https?:\/\//.test(link) || !num("price") || !Number.isInteger(num("qty")) || !num("qty")) {
+    $("msg").textContent = "Укажите ссылку (с https://), цену и целое количество.";
+    return;
+  }
+  if (!tg?.initData && !tg?.sendData) {
+    $("msg").textContent = "Откройте приложение через бота в Telegram.";
+    return;
+  }
+  tg.sendData(JSON.stringify({
+    link, price: num("price"), qty: num("qty"), weight: num("weight"),
+    ship: $("ship").value, note: $("note").value.trim(), total: calc()
+  }));
+  $("msg").textContent = "Заявка отправляется. Если окно не закрылось, откройте приложение кнопкой под чатом.";
+};
+</script>
+</body>
+</html>
